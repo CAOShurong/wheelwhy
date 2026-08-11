@@ -41,6 +41,13 @@ def build_parser() -> argparse.ArgumentParser:
     _add_target_arguments(explain)
     _add_output_arguments(explain)
 
+    verify = subparsers.add_parser(
+        "verify", help="verify wheel structure, RECORD integrity, and target compatibility"
+    )
+    verify.add_argument("wheel", help="path to a .whl file")
+    _add_target_arguments(verify)
+    _add_output_arguments(verify)
+
     choose = subparsers.add_parser("choose", help="select the best compatible wheel")
     choose.add_argument("paths", nargs="+", help="wheel files or directories containing wheels")
     _add_target_arguments(choose)
@@ -85,7 +92,7 @@ def _add_output_arguments(parser: argparse.ArgumentParser) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
-    known_commands = {"explain", "choose", "tags", "doctor"}
+    known_commands = {"explain", "verify", "choose", "tags", "doctor"}
     if arguments and arguments[0] not in known_commands and not arguments[0].startswith("-"):
         arguments.insert(0, "explain")
 
@@ -97,6 +104,8 @@ def main(argv: list[str] | None = None) -> int:
         target = _target_from_args(args)
         if args.command == "explain":
             return _explain(args, target)
+        if args.command == "verify":
+            return _verify(args, target)
         if args.command == "choose":
             return _choose(args, target)
         if args.command == "tags":
@@ -125,6 +134,15 @@ def _color_enabled(args: argparse.Namespace) -> bool:
 
 def _explain(args: argparse.Namespace, target: Target) -> int:
     analysis = analyze_wheel(args.wheel, target, filename_only=args.filename)
+    if args.json:
+        print(json.dumps(analysis.to_dict(), indent=2))
+    else:
+        print(render_analysis(analysis, _color_enabled(args)))
+    return EXIT_OK if analysis.compatible else EXIT_INCOMPATIBLE
+
+
+def _verify(args: argparse.Namespace, target: Target) -> int:
+    analysis = analyze_wheel(args.wheel, target, verify_integrity=True)
     if args.json:
         print(json.dumps(analysis.to_dict(), indent=2))
     else:

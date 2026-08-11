@@ -2,8 +2,43 @@
 
 from __future__ import annotations
 
+import base64
+import csv
+import hashlib
+import io
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
+
+
+def record_hash(data: bytes, algorithm: str = "sha256") -> str:
+    digest = hashlib.new(algorithm, data).digest()
+    encoded = base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+    return f"{algorithm}={encoded}"
+
+
+def write_raw_wheel(
+    path: Path,
+    members: list[tuple[str, bytes]],
+    *,
+    record_path: str,
+    record_rows: list[tuple[str, str, str]] | None = None,
+) -> Path:
+    if record_rows is None:
+        record_rows = [
+            (name, record_hash(data), str(len(data)))
+            for name, data in members
+            if name != record_path and not name.endswith("/")
+        ]
+        record_rows.append((record_path, "", ""))
+    record_stream = io.StringIO(newline="")
+    csv.writer(record_stream, lineterminator="\n").writerows(record_rows)
+    final_members = [(name, data) for name, data in members if name != record_path] + [
+        (record_path, record_stream.getvalue().encode("utf-8"))
+    ]
+    with ZipFile(path, "w", ZIP_DEFLATED) as archive:
+        for name, data in final_members:
+            archive.writestr(name, data)
+    return path
 
 
 def make_wheel(
@@ -30,9 +65,9 @@ def make_wheel(
         f"Tag: {tag}",
         "",
     ]
-    with ZipFile(path, "w", ZIP_DEFLATED) as archive:
-        archive.writestr("demo/__init__.py", "VALUE = 'clearly-labeled synthetic demo'\n")
-        archive.writestr(f"{dist_info}/METADATA", "\n".join(metadata))
-        archive.writestr(f"{dist_info}/WHEEL", "\n".join(wheel))
-        archive.writestr(f"{dist_info}/RECORD", "")
-    return path
+    members = [
+        ("demo/__init__.py", b"VALUE = 'clearly-labeled synthetic demo'\n"),
+        (f"{dist_info}/METADATA", "\n".join(metadata).encode("utf-8")),
+        (f"{dist_info}/WHEEL", "\n".join(wheel).encode("utf-8")),
+    ]
+    return write_raw_wheel(path, members, record_path=f"{dist_info}/RECORD")

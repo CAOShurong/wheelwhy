@@ -7,11 +7,18 @@ from pathlib import Path
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.tags import Tag
 
+from .integrity import verify_archive
 from .models import AxisResult, Target, WheelAnalysis, WheelMetadata
 from .wheel import WheelInputError, inspect_archive, parse_filename
 
 
-def analyze_wheel(argument: str, target: Target, *, filename_only: bool = False) -> WheelAnalysis:
+def analyze_wheel(
+    argument: str,
+    target: Target,
+    *,
+    filename_only: bool = False,
+    verify_integrity: bool = False,
+) -> WheelAnalysis:
     """Analyze a wheel file or, explicitly, a filename without opening it."""
 
     candidate = Path(argument)
@@ -37,10 +44,13 @@ def analyze_wheel(argument: str, target: Target, *, filename_only: bool = False)
     axes = _axis_results(wheel_tags, target)
 
     metadata: WheelMetadata | None = None
+    integrity = None
     requires_python_compatible: bool | None = None
     suggestions: list[str] = []
     if path:
         metadata = inspect_archive(path, distribution, version, wheel_tags)
+        if verify_integrity:
+            integrity = verify_archive(path, distribution, version, wheel_tags)
         requires_python_compatible = _requires_python_result(metadata, target)
 
     if not compatible_tags:
@@ -69,6 +79,7 @@ def analyze_wheel(argument: str, target: Target, *, filename_only: bool = False)
         metadata=metadata,
         requires_python_compatible=requires_python_compatible,
         best_rank=best_rank,
+        integrity=integrity,
         suggestions=tuple(dict.fromkeys(suggestions)),
     )
 

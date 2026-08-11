@@ -1,0 +1,13 @@
+WheelWhy  PASS
+tensor_demo-1.0-cp312-cp312-win_amd64.whl
+Declared tags/metadata: MATCH for CPython 3.12 on win_amd64
+
+  + Python   cp312
+  + ABI      cp312
+  + Platform win_amd64
+
+  Best tag  cp312-cp312-win_amd64 (supported rank #1)
+  Metadata  tensor-demo 1.0 | Requires-Python >=3.9
+
+Integrity  PASS
+  3 payload members verified against RECORD hashes and sizes (187 bytes)

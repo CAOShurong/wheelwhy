@@ -21,6 +21,7 @@ jobs:
       - run: python -m pip install build packaging
       - run: python -m build
       - run: python scripts/build_pyz.py dist/wheelwhy.pyz
+      - run: python scripts/check_artifact_licenses.py dist/wheelwhy-*.whl dist/wheelwhy.pyz
       - run: python scripts/checksums.py
       - name: Exercise release artifacts before publication
         shell: bash
@@ -29,7 +30,9 @@ jobs:
           smoke/bin/python -m pip install packaging
           smoke/bin/python -m pip install --no-index --no-deps --find-links dist wheelwhy
           smoke/bin/wheelwhy doctor --json
+          smoke/bin/wheelwhy verify dist/wheelwhy-*.whl --json
           python dist/wheelwhy.pyz doctor --json
+          python dist/wheelwhy.pyz verify dist/wheelwhy-*.whl --json
           (cd dist && sha256sum --check SHA256SUMS)
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:

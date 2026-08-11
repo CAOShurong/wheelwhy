@@ -168,10 +168,35 @@ def main() -> int:
         choose_output,
         DOCS / "choose.png",
     )
+    verify_args = [
+        "verify",
+        str(WHEELS / "tensor_demo-1.0-cp312-cp312-win_amd64.whl"),
+        "--python",
+        "3.12",
+        "--platform",
+        "win_amd64",
+        "--no-color",
+    ]
+    verify_output = capture(verify_args, expected_exit=0)
+    (DOCS / "verify-output.txt").write_text(verify_output + "\n", encoding="utf-8", newline="\n")
+    render_svg(
+        "WheelWhy - compatibility and integrity",
+        "wheelwhy verify tensor_demo-1.0-cp312-cp312-win_amd64.whl --python 3.12 --platform win_amd64",
+        verify_output,
+        DOCS / "verify.svg",
+    )
+    render_png(
+        "WheelWhy - compatibility and integrity",
+        "wheelwhy verify tensor_demo-1.0-cp312-cp312-win_amd64.whl --python 3.12 --platform win_amd64",
+        verify_output,
+        DOCS / "verify.png",
+    )
     print(DOCS / "explain.svg")
     print(DOCS / "choose.svg")
+    print(DOCS / "verify.svg")
     print(DOCS / "explain.png")
     print(DOCS / "choose.png")
+    print(DOCS / "verify.png")
     return 0
 
 

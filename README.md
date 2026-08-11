@@ -4,9 +4,10 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.9–3.14](https://img.shields.io/badge/python-3.9%E2%80%933.14-3776AB.svg)](pyproject.toml)
 
-**Stop guessing which part of a Python wheel is incompatible.** WheelWhy explains the Python,
-ABI, and platform decision separately, checks the wheel's internal metadata, and can select the
-best wheel from a release directory. It never installs the wheel or sends project data anywhere.
+**Stop guessing whether a wheel matches, or whether the archive is internally consistent.**
+WheelWhy explains Python, ABI, and platform compatibility separately, validates internal metadata,
+and can stream-verify every `RECORD` hash and size without extracting or installing the wheel. It
+never imports package code or sends project data anywhere.
 
 ![WheelWhy terminal demonstration](docs/explain.png)
 
@@ -26,7 +27,8 @@ compatible operating-system wheel, avoid a debug ABI, or repair contradictory wh
 since January 2022 and remains open. The issue documents five independent causes; the same failure
 continues to recur in [recent user reports](https://www.reddit.com/r/ROCm/comments/1qoqw8a/error_message_unsupported_wheel_when_downloading/).
 
-WheelWhy turns the declared tag/metadata decision into inspectable evidence:
+WheelWhy turns the declared tag/metadata decision into inspectable evidence and adds a separate,
+installer-independent archive integrity result:
 
 ```console
 $ wheelwhy explain tensor_demo-1.0-cp313-cp313-win_amd64.whl \
@@ -52,7 +54,7 @@ same maintained tag implementation used throughout Python packaging.
 Install the verified wheel from the latest GitHub release:
 
 ```powershell
-python -m pip install https://github.com/CAOShurong/wheelwhy/releases/download/v0.1.0/wheelwhy-0.1.0-py3-none-any.whl
+python -m pip install https://github.com/CAOShurong/wheelwhy/releases/download/v0.2.0/wheelwhy-0.2.0-py3-none-any.whl
 ```
 
 Or download the self-contained zipapp and run it without installing:
@@ -74,6 +76,20 @@ wheelwhy package-1.0-cp312-cp312-win_amd64.whl
 ```
 
 The `explain` subcommand is optional when the first argument is a wheel path.
+
+### Verify the wheel before installation
+
+```console
+wheelwhy verify package-1.0-py3-none-any.whl
+wheelwhy verify package-1.0-py3-none-any.whl --json
+```
+
+`verify` first performs the same declared target check, then streams the archive and validates its
+required `WHEEL`, `METADATA`, and `RECORD` contract. It reports all deterministic findings with
+stable codes such as `record.hash_mismatch`, `record.phantom_path`, `archive.unsafe_path`, and
+`wheel.tag_mismatch`. It does not extract files.
+
+![WheelWhy verifies a synthetic wheel's compatibility and integrity](docs/verify.png)
 
 ### Explain only a filename
 
@@ -118,12 +134,16 @@ wheelwhy doctor --json
 
 | Code | Meaning |
 | ---: | --- |
-| `0` | The wheel or at least one candidate matches the selected target's declared tags/metadata. |
-| `1` | Valid input, but declared tags/metadata do not match or no candidate matches. |
-| `2` | Invalid filename, missing input, unreadable archive, or invalid target arguments. |
+| `0` | The declared target matches; for `verify`, structure and integrity also pass. |
+| `1` | Readable input with a declared incompatibility, metadata/format defect, integrity failure, or no matching candidate. |
+| `2` | Invalid arguments/path, unreadable or encrypted archive, or a resource-limit refusal. |
 
 `--json` emits `schema_version: 1` and sends expected incompatibility results to stdout. Human input
 errors go to stderr; JSON input errors remain JSON on stdout for reliable automation.
+
+Integrity findings contain stable `code`, `kind`, `severity`, `member`, and `message` fields.
+Adding a new issue code is additive; scripts should use `integrity.valid` or the process exit before
+depending on individual codes.
 
 ## What is checked
 
@@ -132,7 +152,12 @@ errors go to stderr; JSON input errors remain JSON on stdout for reliable automa
 - `Requires-Python` against the selected target.
 - Filename project/version against `.dist-info/METADATA`.
 - Filename tags against `.dist-info/WHEEL` `Tag` fields.
-- A 1 MiB read limit for each inspected metadata member; wheel contents are never extracted or run.
+- Required singleton `Wheel-Version` and `Root-Is-Purelib` declarations plus at least one `Tag`.
+- Core Metadata fields through PyPA `packaging.metadata`, including malformed or repeated fields.
+- With `verify`: strict three-column `RECORD`, safe relative paths, archive/manifest coverage,
+  duplicate members and rows, fixed-output SHA-256-or-stronger hashes, and recorded sizes.
+- Resource limits: 1 MiB per metadata member, 16 MiB for `RECORD`, 100,000 archive members, and
+  8 GiB declared uncompressed content. Wheel contents are streamed, never extracted or run.
 
 ## Boundaries
 
@@ -142,9 +167,12 @@ either installer. Index selection, dependency resolution, yanked releases, build
 version, and other installer checks can still change the outcome. It also does not prove that native
 code is safe or functional, inspect shared-library dependencies, repair/build/install wheels, or
 replace testing on real target systems. A malicious or incorrectly compiled binary can carry
-plausible tags. Use
+plausible tags and valid hashes; `RECORD` proves self-consistency, not publisher identity or
+provenance. Use
 [`auditwheel`](https://github.com/pypa/auditwheel),
-[`delocate`](https://github.com/matthew-brett/delocate), or platform testing for those jobs.
+[`delocate`](https://github.com/matthew-brett/delocate),
+[`delvewheel`](https://github.com/adang1345/delvewheel),
+[`abi3audit`](https://github.com/pypa/abi3audit), or platform testing for those jobs.
 
 The design decision and alternative comparison are documented in
 [`docs/RESEARCH.md`](docs/RESEARCH.md). Security reporting is in [`SECURITY.md`](SECURITY.md).
@@ -164,5 +192,6 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the compatibility-fixture rules and
 
 ## License
 
-WheelWhy is available under the [MIT License](LICENSE). The self-contained zipapp bundles PyPA
-`packaging` and its upstream license notices.
+WheelWhy is available under the [MIT License](LICENSE). Release wheels include WheelWhy's license
+and the selected upstream BSD notice for PyPA `packaging`; the self-contained zipapp includes both
+licenses alongside the bundled code.

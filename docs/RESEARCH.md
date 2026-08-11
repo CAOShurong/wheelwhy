@@ -62,6 +62,54 @@ JSON and exit codes, explicit metadata contradictions, and best-candidate select
 adopting a package manager. The experiment records observed versions, not a permanent claim about
 future pip or uv behavior.
 
+## Post-0.1.0 integrity gap review
+
+The next feature was selected through a second research and experiment pass on 2026-08-11. A first
+candidate, portable target snapshots, was rejected for this release after exercising PEX 2.100.2.
+PEX already emits a maintained `complete platform` JSON document through
+`pex3 interpreter inspect --markers --tags`; its 45 ordered tags exactly matched WheelWhy on the
+tested Windows CPython 3.13 interpreter. Importing that format may still be useful interoperability,
+but it was not the strongest differentiated gap.
+
+The stronger failure was local and reproducible. WheelWhy 0.1.0 returned exit `0` for synthetic
+wheels with an empty `RECORD`, no WHEEL `Tag`, `Wheel-Version: 9.9`, or duplicate conflicting
+METADATA `Name` fields. A non-ZIP file with a valid wheel filename returned `1`, contradicting the
+documented unreadable-input exit `2`.
+
+This matters beyond synthetic linting:
+
+- [pip #13873](https://github.com/pypa/pip/issues/13873), opened in March 2026 and still open with
+  `state: awaiting PR` when checked, documents phantom RECORD rows surviving installation and later
+  targeting unrelated files during uninstall or upgrade.
+- [pip #7982](https://github.com/pypa/pip/issues/7982) and
+  [pip #6198](https://github.com/pypa/pip/issues/6198) remain open requests for stricter wheel and
+  RECORD validation.
+- [uv #17711](https://github.com/astral-sh/uv/issues/17711) documents real PyTorch and NVIDIA wheels
+  whose filename and internal WHEEL tags disagreed, causing repeated uninstall/reinstall behavior.
+- [PEP 427](https://peps.python.org/pep-0427/) requires METADATA, WHEEL, and RECORD and specifies
+  SHA-256-or-stronger hashes for recorded files.
+
+### Maintained integrity alternatives
+
+Versions, licenses, Python requirements, dependency declarations, and repository activity were
+checked through the PyPI and GitHub APIs on 2026-08-11.
+
+| Alternative | Version / license | What is reused or remains complementary | Why WheelWhy still has a narrow role |
+| --- | --- | --- | --- |
+| [`wheel`](https://github.com/pypa/wheel) | 0.47.0 / MIT | `WheelFile` validates RECORD while members are read; `wheel info` and `wheel unpack` were exercised against the malformed fixtures. | It stops at the first error; full verification is tied to reading/unpacking and does not combine stable all-errors JSON with target-tag diagnosis. |
+| [`installer`](https://installer.pypa.io/en/stable/api/sources/) | 1.0.1 / MIT | Its source API exposes `validate_record`; it is the closest library-level installer primitive. | It targets installer authors, requires Python 3.10+, and does not provide WheelWhy's end-user compatibility explanation or stable issue taxonomy. |
+| [`check-wheel-contents`](https://github.com/jwodder/check-wheel-contents) | 0.6.3 / MIT | Strong wheel layout and content-policy checks. | It brings attrs, click, pydantic, packaging, and wheel-filename and does not stream every archive member against RECORD hashes. |
+| [`pydistcheck`](https://github.com/jameslamb/pydistcheck) | 0.11.3 / BSD-3-Clause | Distribution portability, size, and suspicious-content checks. | It is a broader complementary linter, not a target compatibility plus RECORD contract verifier. |
+| [`twine check`](https://twine.readthedocs.io/en/stable/index.html#twine-check) | 7.0.0 / Apache-2.0 | Essential upload/readme validation. | Its larger upload/network stack and rendered-description focus do not validate RECORD integrity. |
+| `auditwheel`, `delocate`, `delvewheel`, `abi3audit` | Maintained specialist tools | ELF, Mach-O, PE/DLL, and CPython stable-ABI analysis respectively. | Reimplementing binary dependency or ABI analysis would duplicate deeper platform-specific tools. |
+
+The implementation therefore reuses supported `packaging.metadata` and `packaging.tags` APIs and
+uses only standard-library ZIP, CSV, base64, and hashing primitives for deterministic aggregation.
+It does not add another runtime dependency or copy installer internals. The migration cost remains
+one optional command in an existing WheelWhy installation; operating cost remains zero and local.
+The validator does not claim pip or uv equivalence, publisher identity, malware detection, binary
+ABI correctness, or provenance.
+
 ## Selected scope
 
 WheelWhy composes `packaging.tags` and adds four deliberately narrow behaviors. It does not call

@@ -74,6 +74,46 @@ class WheelMetadata:
         return asdict(self)
 
 
+@dataclass(frozen=True)
+class IntegrityIssue:
+    """One stable, machine-readable wheel integrity finding."""
+
+    code: str
+    message: str
+    member: str | None = None
+    severity: str = "error"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "code": self.code,
+            "kind": self.code.split(".", 1)[0],
+            "severity": self.severity,
+            "member": self.member,
+            "message": self.message,
+        }
+
+
+@dataclass(frozen=True)
+class IntegrityReport:
+    """Aggregate non-extracting validation result for a wheel archive."""
+
+    issues: tuple[IntegrityIssue, ...]
+    verified_members: int
+    verified_bytes: int
+
+    @property
+    def valid(self) -> bool:
+        return not self.issues
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "valid": self.valid,
+            "verified_members": self.verified_members,
+            "verified_bytes": self.verified_bytes,
+            "issues": [issue.to_dict() for issue in self.issues],
+        }
+
+
 @dataclass
 class WheelAnalysis:
     """Complete explanation of one wheel against one target."""
@@ -91,13 +131,15 @@ class WheelAnalysis:
     metadata: WheelMetadata | None
     requires_python_compatible: bool | None
     best_rank: int | None
+    integrity: IntegrityReport | None = None
     suggestions: tuple[str, ...] = field(default_factory=tuple)
 
     @property
     def compatible(self) -> bool:
         metadata_ok = not (self.metadata and self.metadata.issues)
         requires_ok = self.requires_python_compatible is not False
-        return bool(self.compatible_tags) and metadata_ok and requires_ok
+        integrity_ok = not self.integrity or self.integrity.valid
+        return bool(self.compatible_tags) and metadata_ok and requires_ok and integrity_ok
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -115,6 +157,7 @@ class WheelAnalysis:
             "target": self.target.to_dict(),
             "axes": [axis.to_dict() for axis in self.axes],
             "metadata": self.metadata.to_dict() if self.metadata else None,
+            "integrity": self.integrity.to_dict() if self.integrity else None,
             "requires_python_compatible": self.requires_python_compatible,
             "suggestions": list(self.suggestions),
         }
