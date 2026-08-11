@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "wheelwhy"
-version = "0.2.0"
-description = "Explain wheel compatibility and verify archive metadata and RECORD integrity."
+version = "0.3.0"
+description = "Explain wheel compatibility, index availability, and archive integrity."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"

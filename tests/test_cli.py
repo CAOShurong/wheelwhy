@@ -92,7 +92,7 @@ def test_tags_json(tmp_path: Path, capsys: object) -> None:
 def test_doctor_json(capsys: object) -> None:
     assert main(["doctor", "--json"]) == EXIT_OK
     payload = json.loads(capsys.readouterr().out)  # type: ignore[attr-defined]
-    assert payload["wheelwhy"] == "0.2.0"
+    assert payload["wheelwhy"] == "0.3.0"
     assert payload["target"]["supported_tag_count"] > 0
 
 

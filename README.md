@@ -4,10 +4,11 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.9–3.14](https://img.shields.io/badge/python-3.9%E2%80%933.14-3776AB.svg)](pyproject.toml)
 
-**Stop guessing whether a wheel matches, or whether the archive is internally consistent.**
-WheelWhy explains Python, ABI, and platform compatibility separately, validates internal metadata,
-and can stream-verify every `RECORD` hash and size without extracting or installing the wheel. It
-never imports package code or sends project data anywhere.
+**Stop guessing why a wheel is absent, whether it matches, or whether its archive is consistent.**
+WheelWhy explains index candidates and local wheel Python, ABI, and platform compatibility as
+separate evidence. It also validates internal metadata and can stream-verify every `RECORD` hash
+and size without extracting, importing, or installing package code. Local-artifact commands make
+no network requests; the explicit `availability` command makes one bounded metadata request.
 
 ![WheelWhy terminal demonstration](docs/explain.png)
 
@@ -54,7 +55,7 @@ same maintained tag implementation used throughout Python packaging.
 Install the verified wheel from the latest GitHub release:
 
 ```powershell
-python -m pip install https://github.com/CAOShurong/wheelwhy/releases/download/v0.2.0/wheelwhy-0.2.0-py3-none-any.whl
+python -m pip install https://github.com/CAOShurong/wheelwhy/releases/download/v0.3.0/wheelwhy-0.3.0-py3-none-any.whl
 ```
 
 Or download the self-contained zipapp and run it without installing:
@@ -68,6 +69,30 @@ Release assets include `SHA256SUMS` and GitHub build-provenance attestations. Wh
 published on PyPI; `pip install wheelwhy` is therefore **not** a documented install path.
 
 ## Use
+
+### Explain why an index has no wheel for a target
+
+```console
+wheelwhy availability "numpy==2.3.0" --python 3.9 --platform win_amd64
+```
+
+`availability` makes exactly one anonymous HTTPS request to the selected project's
+[PEP 691 Simple API](https://packaging.python.org/en/latest/specifications/simple-repository-api/)
+endpoint. It does not download a wheel, source archive, metadata sidecar, interpreter, or
+dependency. For the selected release it reports stable reasons such as `file.requires_python`,
+`file.yanked`, `file.sdist`, `wheel.python_mismatch`, `wheel.abi_mismatch`, and
+`wheel.platform_mismatch`, plus the newest compatible wheel release inside the same specifier when
+one exists.
+
+![WheelWhy explains a real PyPI release with no wheel for the target](docs/availability.png)
+
+The screenshot is an observed PyPI response captured on 2026-08-11. Index contents can change;
+JSON fixtures in the test suite make the reason and ordering contract reproducible.
+
+Only one project requirement is accepted. Extras, markers, direct URLs, credentials, query strings,
+insecure HTTP, authenticated indexes, multiple indexes, and dependency resolution are deliberately
+out of scope. `--index-url` can select one anonymous PEP 691-compatible HTTPS index, and `--timeout`
+is bounded to 60 seconds.
 
 ### Explain a real wheel on this machine
 
@@ -134,9 +159,9 @@ wheelwhy doctor --json
 
 | Code | Meaning |
 | ---: | --- |
-| `0` | The declared target matches; for `verify`, structure and integrity also pass. |
-| `1` | Readable input with a declared incompatibility, metadata/format defect, integrity failure, or no matching candidate. |
-| `2` | Invalid arguments/path, unreadable or encrypted archive, or a resource-limit refusal. |
+| `0` | A compatible wheel exists; for `verify`, structure and integrity also pass. |
+| `1` | Deterministic unavailability/404, declared incompatibility, metadata/format defect, integrity failure, or no matching candidate. |
+| `2` | Invalid arguments/path, network/auth/protocol failure, unreadable archive, or a resource-limit refusal. |
 
 `--json` emits `schema_version: 1` and sends expected incompatibility results to stdout. Human input
 errors go to stderr; JSON input errors remain JSON on stdout for reliable automation.
@@ -158,17 +183,24 @@ depending on individual codes.
   duplicate members and rows, fixed-output SHA-256-or-stronger hashes, and recorded sizes.
 - Resource limits: 1 MiB per metadata member, 16 MiB for `RECORD`, 100,000 archive members, and
   8 GiB declared uncompressed content. Wheel contents are streamed, never extracted or run.
+- With `availability`: one PEP 691 JSON response capped at 8 MiB, project/release selection,
+  `Requires-Python`, yanked state, source-versus-wheel type, and complete target tag triples.
 
 ## Boundaries
 
 WheelWhy explains **declared tag and inspected-metadata compatibility** using PyPA `packaging`. It
 does not call pip or uv's complete resolver and does not claim exact behavioral equivalence with
-either installer. Index selection, dependency resolution, yanked releases, build policy, installer
-version, and other installer checks can still change the outcome. It also does not prove that native
-code is safe or functional, inspect shared-library dependencies, repair/build/install wheels, or
-replace testing on real target systems. A malicious or incorrectly compiled binary can carry
-plausible tags and valid hashes; `RECORD` proves self-consistency, not publisher identity or
-provenance. Use
+either installer. `availability` uses its own documented deterministic release policy: prefer the
+newest non-yanked stable release satisfying the specifier, fall back to a matching pre-release when
+no stable one exists, and show an exactly pinned all-yanked release as unavailable evidence. That is
+an explanation policy, not pip/uv candidate selection. Dependency resolution, environment markers,
+multiple-index precedence, build policy, wheel variants, installer version, and other installer
+checks can still change the outcome. A listed source distribution is not proof that it builds.
+
+WheelWhy also does not prove that native code is safe or functional, inspect shared-library
+dependencies, repair/build/install wheels, or replace testing on real target systems. A malicious
+or incorrectly compiled binary can carry plausible tags and valid hashes; `RECORD` proves
+self-consistency, not publisher identity or provenance. Use
 [`auditwheel`](https://github.com/pypa/auditwheel),
 [`delocate`](https://github.com/matthew-brett/delocate),
 [`delvewheel`](https://github.com/adang1345/delvewheel),

@@ -33,6 +33,12 @@ jobs:
           smoke/bin/wheelwhy verify dist/wheelwhy-*.whl --json
           python dist/wheelwhy.pyz doctor --json
           python dist/wheelwhy.pyz verify dist/wheelwhy-*.whl --json
+          if python dist/wheelwhy.pyz availability demo --index-url http://pypi.org/simple --json; then
+            echo "expected zipapp input-error exit" >&2
+            exit 1
+          else
+            test "$?" -eq 2
+          fi
           (cd dist && sha256sum --check SHA256SUMS)
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
