@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+examples/wheels/*.whl
+docs/demo-output.ansi

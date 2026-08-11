@@ -1,0 +1,76 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "wheelwhy"
+version = "0.1.0"
+description = "Explain exactly why a Python wheel is or is not compatible with a target interpreter."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [{ name = "Shurong Cao" }]
+keywords = ["python", "wheel", "packaging", "pip", "debugging", "compatibility"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development :: Build Tools",
+  "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = ["packaging>=24,<27"]
+
+[project.optional-dependencies]
+dev = [
+  "build>=1.2",
+  "hatchling>=1.27",
+  "mypy>=1.15,<2",
+  "pillow>=11",
+  "pytest>=8.3",
+  "pytest-cov>=6",
+  "ruff>=0.11",
+]
+
+[project.scripts]
+wheelwhy = "wheelwhy.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/CAOShurong/wheelwhy"
+Issues = "https://github.com/CAOShurong/wheelwhy/issues"
+Repository = "https://github.com/CAOShurong/wheelwhy"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/wheelwhy"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers"
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["wheelwhy"]
+omit = ["src/wheelwhy/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.9"
+strict = true
+packages = ["wheelwhy"]

@@ -1,0 +1,9 @@
+WheelWhy choose
+Target: CPython 3.12 on win_amd64
+
+SELECT tensor_demo-1.0-cp312-cp312-win_amd64.whl
+  cp312-cp312-win_amd64 is supported at rank #1 for this target.
+
+Rejected
+  x tensor_demo-1.0-cp312-cp312-manylinux_2_17_x86_64.whl - Platform
+  x tensor_demo-1.0-cp313-cp313-win_amd64.whl - Python, ABI

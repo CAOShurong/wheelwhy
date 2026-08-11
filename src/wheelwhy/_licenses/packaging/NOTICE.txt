@@ -1,0 +1,7 @@
+PyPA packaging
+https://github.com/pypa/packaging
+
+WheelWhy uses and, in its self-contained zipapp, redistributes PyPA packaging.
+Packaging is dual-licensed under Apache-2.0 or BSD-2-Clause. WheelWhy elects
+the BSD-2-Clause terms for redistribution; the complete upstream BSD license
+is included as LICENSE.BSD in this directory.

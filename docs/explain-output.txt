@@ -1,0 +1,16 @@
+WheelWhy  BLOCKED
+tensor_demo-1.0-cp313-cp313-win_amd64.whl
+Declared tags/metadata: NO MATCH for CPython 3.12 on win_amd64
+
+  x Python   cp313
+    wheel interpreter tag cp313 is not among the tags supported by CPython 3.12 on win_amd64
+  x ABI      cp313
+    wheel ABI tag cp313 is not among the tags supported by CPython 3.12 on win_amd64
+  + Platform win_amd64
+
+  Evidence  1 wheel tag(s) vs 42 supported target tag(s); no complete match
+  Metadata  tensor-demo 1.0 | Requires-Python >=3.9
+
+Next
+  1. Use the Python family/version named by the wheel, or obtain a cp312 or py3 wheel.
+  2. Obtain a wheel built for this interpreter ABI (cp312), abi3, or none.
