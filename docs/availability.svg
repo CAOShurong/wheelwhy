@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="642" viewBox="0 0 1200 642">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101726"/>
+      <stop offset="1" stop-color="#17243a"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-opacity="0.35"/></filter>
+  </defs>
+  <rect width="1200" height="642" fill="#edf2f8"/>
+  <rect x="20" y="20" width="1160" height="602" rx="15" fill="url(#bg)" filter="url(#shadow)"/>
+  <circle cx="50" cy="51" r="7" fill="#ff6b6b"/>
+  <circle cx="74" cy="51" r="7" fill="#ffd166"/>
+  <circle cx="98" cy="51" r="7" fill="#75e6a4"/>
+  <text x="600" y="57" text-anchor="middle" fill="#8fa6c7" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="18">WheelWhy - one-request index evidence</text>
+  <text x="42" y="101" fill="#78c6ff" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="18">$ wheelwhy availability &quot;numpy==2.3.0&quot; --python 3.9 --platform win_amd64</text>
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="18">
+    <text x="42" y="142" fill="#ff7b86">WheelWhy availability  NO WHEEL</text><text x="42" y="172" fill="#b9c7df">Requirement: numpy==2.3.0</text><text x="42" y="202" fill="#d7e4ff">Target: CPython 3.9 on win_amd64</text><text x="42" y="232" fill="#b9c7df">Index: https://pypi.org/simple</text><text x="42" y="262" fill="#b9c7df">Selected release: 2.3.0</text><text x="42" y="292" fill="#b9c7df"></text><text x="42" y="322" fill="#ffd166">Candidate evidence</text><text x="42" y="352" fill="#ff7b86">  x file.requires_python (51): Requires-Python excludes the target Python version</text><text x="42" y="382" fill="#b9c7df">    numpy-2.3.0-cp311-cp311-macosx_10_9_x86_64.whl</text><text x="42" y="412" fill="#b9c7df">    numpy-2.3.0-cp311-cp311-macosx_11_0_arm64.whl</text><text x="42" y="442" fill="#b9c7df">    numpy-2.3.0-cp311-cp311-macosx_14_0_arm64.whl</text><text x="42" y="472" fill="#ff7b86">  x file.sdist (1): this is a source distribution, not a ready-to-install wheel</text><text x="42" y="502" fill="#b9c7df">    numpy-2.3.0.tar.gz</text><text x="42" y="532" fill="#b9c7df"></text><text x="42" y="562" fill="#b9c7df">Scope: index metadata and declared wheel tags only; no artifact was downloaded.</text><text x="42" y="592" fill="#b9c7df">A source distribution is reported as source distribution evidence, not as buildable for this target.</text>
+  </g>
+</svg>

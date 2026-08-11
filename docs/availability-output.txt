@@ -1,0 +1,16 @@
+WheelWhy availability  NO WHEEL
+Requirement: numpy==2.3.0
+Target: CPython 3.9 on win_amd64
+Index: https://pypi.org/simple
+Selected release: 2.3.0
+
+Candidate evidence
+  x file.requires_python (51): Requires-Python excludes the target Python version
+    numpy-2.3.0-cp311-cp311-macosx_10_9_x86_64.whl
+    numpy-2.3.0-cp311-cp311-macosx_11_0_arm64.whl
+    numpy-2.3.0-cp311-cp311-macosx_14_0_arm64.whl
+  x file.sdist (1): this is a source distribution, not a ready-to-install wheel
+    numpy-2.3.0.tar.gz
+
+Scope: index metadata and declared wheel tags only; no artifact was downloaded.
+A source distribution is reported as source distribution evidence, not as buildable for this target.

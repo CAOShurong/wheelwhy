@@ -3,6 +3,27 @@
 All notable changes are documented here. The format is based on Keep a Changelog and releases use
 semantic versioning.
 
+## [0.3.0] - 2026-08-11
+
+### Added
+
+- `wheelwhy availability REQUIREMENT` for a one-request PEP 691 wheel-candidate rejection ledger.
+- Stable yanked, `Requires-Python`, source-distribution, Python, ABI, platform, malformed-file,
+  missing-release, and project-404 reason codes.
+- The newest compatible wheel release within the same requirement as actionable fallback evidence.
+- Bounded anonymous index access with an 8 MiB response cap and 60-second maximum timeout.
+
+### Security
+
+- HTTPS-only index URLs reject embedded credentials, query strings, fragments, unsafe redirects,
+  authentication challenges, unsupported media/API versions, and oversized responses.
+- Index analysis never downloads artifact or metadata-sidecar URLs and does not resolve dependencies.
+
+### Fixed
+
+- The self-contained zipapp now propagates the CLI's documented `0`, `1`, and `2` process exit
+  codes instead of turning every result into exit `0`.
+
 ## [0.2.0] - 2026-08-11
 
 ### Added

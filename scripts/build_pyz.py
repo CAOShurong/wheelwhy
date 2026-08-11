@@ -24,12 +24,13 @@ def build(output: Path) -> None:
         wheelwhy_license = root / "wheelwhy" / "_licenses" / "wheelwhy" / "LICENSE"
         wheelwhy_license.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(project / "LICENSE", wheelwhy_license)
+        with (root / "__main__.py").open("w", encoding="utf-8", newline="\n") as entrypoint:
+            entrypoint.write("from wheelwhy.cli import main\n\nraise SystemExit(main())\n")
         output.parent.mkdir(parents=True, exist_ok=True)
         zipapp.create_archive(
             root,
             output,
             interpreter="/usr/bin/env python3",
-            main="wheelwhy.cli:main",
             compressed=True,
         )
 

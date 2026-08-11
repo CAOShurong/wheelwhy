@@ -33,9 +33,9 @@ def capture(arguments: list[str], expected_exit: int) -> str:
 def line_color(line: str) -> str:
     if "PASS" in line or line.lstrip().startswith(("+", "SELECT")):
         return "#75e6a4"
-    if "BLOCKED" in line or line.lstrip().startswith(("x", "NO MATCH")):
+    if "BLOCKED" in line or "NO WHEEL" in line or line.lstrip().startswith(("x", "NO MATCH")):
         return "#ff7b86"
-    if line.startswith("Next") or line.startswith("Rejected"):
+    if line.startswith(("Next", "Rejected", "Candidate evidence", "Alternative")):
         return "#ffd166"
     if line.startswith("WheelWhy") or line.startswith("Target:"):
         return "#d7e4ff"
@@ -191,12 +191,39 @@ def main() -> int:
         verify_output,
         DOCS / "verify.png",
     )
+    availability_args = [
+        "availability",
+        "numpy==2.3.0",
+        "--python",
+        "3.9",
+        "--platform",
+        "win_amd64",
+        "--no-color",
+    ]
+    availability_output = capture(availability_args, expected_exit=1)
+    (DOCS / "availability-output.txt").write_text(
+        availability_output + "\n", encoding="utf-8", newline="\n"
+    )
+    render_svg(
+        "WheelWhy - one-request index evidence",
+        'wheelwhy availability "numpy==2.3.0" --python 3.9 --platform win_amd64',
+        availability_output,
+        DOCS / "availability.svg",
+    )
+    render_png(
+        "WheelWhy - one-request index evidence",
+        'wheelwhy availability "numpy==2.3.0" --python 3.9 --platform win_amd64',
+        availability_output,
+        DOCS / "availability.png",
+    )
     print(DOCS / "explain.svg")
     print(DOCS / "choose.svg")
     print(DOCS / "verify.svg")
     print(DOCS / "explain.png")
     print(DOCS / "choose.png")
     print(DOCS / "verify.png")
+    print(DOCS / "availability.svg")
+    print(DOCS / "availability.png")
     return 0
 
 

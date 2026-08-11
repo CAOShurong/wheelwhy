@@ -13,6 +13,7 @@ import packaging
 
 from . import __version__
 from .analyze import analyze_wheel
+from .availability import DEFAULT_INDEX_URL, analyze_availability
 from .models import Target
 from .render import render_analysis, render_choice, render_tags
 from .targets import current_target, custom_target
@@ -47,6 +48,22 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument("wheel", help="path to a .whl file")
     _add_target_arguments(verify)
     _add_output_arguments(verify)
+
+    availability = subparsers.add_parser(
+        "availability",
+        help="explain wheel availability for one requirement from one PEP 691 index",
+    )
+    availability.add_argument("requirement", help="one PEP 508 project requirement")
+    availability.add_argument(
+        "--index-url",
+        default=DEFAULT_INDEX_URL,
+        help="HTTPS Simple API base URL (default: https://pypi.org/simple)",
+    )
+    availability.add_argument(
+        "--timeout", type=float, default=10.0, help="request timeout in seconds (default: 10)"
+    )
+    _add_target_arguments(availability)
+    _add_output_arguments(availability)
 
     choose = subparsers.add_parser("choose", help="select the best compatible wheel")
     choose.add_argument("paths", nargs="+", help="wheel files or directories containing wheels")
@@ -92,7 +109,7 @@ def _add_output_arguments(parser: argparse.ArgumentParser) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
-    known_commands = {"explain", "verify", "choose", "tags", "doctor"}
+    known_commands = {"explain", "verify", "availability", "choose", "tags", "doctor"}
     if arguments and arguments[0] not in known_commands and not arguments[0].startswith("-"):
         arguments.insert(0, "explain")
 
@@ -106,6 +123,8 @@ def main(argv: list[str] | None = None) -> int:
             return _explain(args, target)
         if args.command == "verify":
             return _verify(args, target)
+        if args.command == "availability":
+            return _availability(args, target)
         if args.command == "choose":
             return _choose(args, target)
         if args.command == "tags":
@@ -148,6 +167,20 @@ def _verify(args: argparse.Namespace, target: Target) -> int:
     else:
         print(render_analysis(analysis, _color_enabled(args)))
     return EXIT_OK if analysis.compatible else EXIT_INCOMPATIBLE
+
+
+def _availability(args: argparse.Namespace, target: Target) -> int:
+    report = analyze_availability(
+        args.requirement,
+        target,
+        index_url=args.index_url,
+        timeout=args.timeout,
+    )
+    if args.json:
+        print(json.dumps(report.to_dict(), indent=2))
+    else:
+        print(report.render_text())
+    return EXIT_OK if report.available else EXIT_INCOMPATIBLE
 
 
 def _choose(args: argparse.Namespace, target: Target) -> int:

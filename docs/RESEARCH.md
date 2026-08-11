@@ -110,9 +110,70 @@ one optional command in an existing WheelWhy installation; operating cost remain
 The validator does not claim pip or uv equivalence, publisher identity, malware detection, binary
 ABI correctness, or provenance.
 
+## Post-0.2.0 index-availability gap review
+
+A third research pass asked a different everyday question: before obtaining a local wheel, can a
+developer get a deterministic answer for why one indexed release has no ready-to-install wheel for
+an explicit target? This was selected only after two nearby ideas were rejected. A wheel-coverage
+matrix overlaps maintained `wheel-matrix` and cibuildwheel build identifiers, while installed-
+environment drift overlaps `pip inspect`, `pip check`, uv, and dependency-audit tools.
+
+The remaining gap is narrower than a resolver. PyPI's PEP 691 response already provides filenames,
+`Requires-Python`, yanked state, versions, hashes, and project status in JSON designed to be parsed
+with the standard library. The specification explicitly says file order is unspecified, so stable
+diagnostic output must impose its own ordering.
+
+The user pain and limitations are documented in both installer projects:
+
+- [pip #10421](https://github.com/pypa/pip/issues/10421) remains an open umbrella request for
+  errors that identify whether the package, network, index page, or platform caused failure.
+- [pip #11664](https://github.com/pypa/pip/issues/11664) documents that pip's cross-target index
+  flags do not redefine dependency-marker evaluation, making a full resolver-equivalence claim
+  especially misleading.
+- [uv #18169](https://github.com/astral-sh/uv/issues/18169), opened in 2026 and still open when
+  checked, shows a real Alpine/musllinux case where an otherwise detailed wheel-availability hint
+  listed a manylinux wheel that was not actually compatible with the musl target.
+
+### Maintained availability alternatives
+
+Versions, licenses, dependencies, and behavior were checked from official documentation, PyPI JSON,
+repositories, and real commands on 2026-08-11.
+
+| Alternative | Version / license / weight | Strength | Why a small ledger remains useful |
+| --- | --- | --- | --- |
+| [`pip index versions`](https://pip.pypa.io/en/stable/cli/pip_index/) | pip 26.2.1 / MIT / already present for pip users | Accepts Python, ABI, implementation, and platform filters and can emit JSON. | The observed JSON listed versions that survived filtering, not the rejected files and their per-axis reasons. It remains the installer of record, and WheelWhy does not replace it. |
+| [`uv pip compile`](https://docs.astral.sh/uv/concepts/resolution/) | uv 0.12.3 / Apache-2.0 or MIT / standalone package manager | Produced strong `Requires-Python` and missing-platform explanations in the real experiments. | It performs resolution and Python discovery. The tested cross-Python command downloaded a 21.7 MiB CPython 3.9 runtime before resolving; adopting that workflow is disproportionate when only a one-project metadata ledger is wanted. |
+| [`pypi-simple`](https://pypi.org/project/pypi-simple/) | 1.8.0 / MIT / requests, Beautiful Soup, Pydantic, mailbits, packaging | Maintained, typed Simple API client with broad HTML/JSON support. | Those dependencies and client breadth are unnecessary for one bounded JSON GET; the standard explicitly supports standard-library parsing. |
+| [`unearth`](https://pypi.org/project/unearth/) | 0.18.2 / MIT / httpx and packaging | Maintained package finder with index and candidate semantics. | Reusing finder/resolver policy would invite installer-equivalence claims and add an HTTP stack. WheelWhy only consumes declared evidence. |
+| [`wheel-matrix`](https://pypi.org/project/wheel-matrix/0.4.0/) | 0.4.0 / MIT / Python 3.10+, httpx, defopt, packaging, wcwidth | Shows project wheel coverage as a matrix. | It answers coverage rather than one explicit target's rejection ledger and, in the observed run, hit the unauthenticated GitHub API rate limit while discovering CPython branches. |
+| [`cibuildwheel`](https://cibuildwheel.pypa.io/en/latest/options/) | BSD-2-Clause / CI build system | Defines and builds intended interpreter/platform identifiers. | It is the right prevention tool for maintainers, not a read-only explanation of files already exposed by an index. |
+
+The selected composition therefore adds no runtime dependency. It uses one standard-library HTTPS
+request plus the existing PyPA `packaging` requirement parser, version parser, filename parser, and
+tag implementation. Operating cost is one project metadata response; migration cost is one optional
+subcommand. The explicit stop boundary is authenticated indexes, multiple-index precedence,
+dependencies, extras, markers, direct URLs, artifact downloads, metadata sidecars, and source builds.
+
+### Reproducible index experiments
+
+Against live PyPI on 2026-08-11:
+
+- `numpy==2.0.2` for CPython 3.9 / `win_amd64` returned `0` and named the matching wheel.
+- `numpy==2.3.0` for that target returned `1`; all 51 files were excluded by
+  `Requires-Python >=3.11`, including the source distribution, and no artifact was downloaded.
+- `torch==2.8.0` for CPython 3.13 / `win_arm64` returned `1` and reported platform mismatch for all
+  24 wheels, with ABI mismatch as additional evidence on 16 older-Python wheels.
+- A deliberately nonexistent project returned the stable `project.not_found` result and exit `1`;
+  an HTTP index URL returned input-error exit `2`.
+
+Deterministic fixtures reverse the server's file order and cover yanked files, source-only releases,
+all three tag axes, invalid `Requires-Python`, malformed filenames/JSON/schema/API versions,
+oversized responses, 404, 401/403, TLS/network failures, and the `0/1/2` CLI contract. Live index
+contents are time-varying evidence; the fixtures define the regression contract.
+
 ## Selected scope
 
-WheelWhy composes `packaging.tags` and adds four deliberately narrow behaviors. It does not call
+WheelWhy composes `packaging.tags` and adds five deliberately narrow behaviors. It does not call
 pip or uv's full resolver and does not claim exact behavioral equivalence with either installer:
 
 1. Explain Python, ABI, and platform evidence separately while still deciding on the full tag
@@ -121,10 +182,13 @@ pip or uv's full resolver and does not claim exact behavioral equivalence with e
 3. Rank compatible candidates from a directory using installer preference order.
 4. Emit stable JSON and documented exit codes without installing, extracting, or executing wheel
    contents.
+5. Make one bounded PEP 691 request to explain candidate rejection for one project requirement and
+   one explicit target without downloading artifacts or resolving dependencies.
 
-This scope keeps operating cost at zero: there is no server, account, telemetry, registry query, or
-database. Installation is one universal wheel or one self-contained zipapp. Migration cost is also
-low because it wraps existing artifacts and does not alter package-manager configuration.
+This scope requires no WheelWhy server, account, telemetry, or database. Local commands remain
+offline; only `availability` makes its explicit single registry query. Installation is one universal
+wheel or one self-contained zipapp. Migration cost remains low because it does not alter package-
+manager configuration.
 
 ## Security and failure modes
 
@@ -132,6 +196,9 @@ low because it wraps existing artifacts and does not alter package-manager confi
 - Synthetic targets are only as correct as the explicit platform tag supplied by the user.
 - A wheel can be a hostile ZIP. WheelWhy never extracts or imports it and caps each metadata read at
   1 MiB, but callers should still avoid granting the process unnecessary filesystem rights.
+- Index responses are untrusted and time-varying. `availability` accepts only anonymous HTTPS JSON,
+  caps the response at 8 MiB, limits timeouts to 60 seconds, validates the API major and project
+  name, sorts all evidence, and never dereferences artifact URLs.
 - Future tag standards can change. Bounding `packaging` to the tested major range and running CI on
   CPython 3.9–3.14 makes drift visible; dependency updates remain reviewable.
 

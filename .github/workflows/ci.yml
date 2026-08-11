@@ -87,6 +87,12 @@ jobs:
           smoke/bin/wheelwhy verify dist/wheelwhy-*.whl --json
           python dist/wheelwhy.pyz tags --limit 1 --json
           python dist/wheelwhy.pyz verify dist/wheelwhy-*.whl --json
+          if python dist/wheelwhy.pyz availability demo --index-url http://pypi.org/simple --json; then
+            echo "expected zipapp input-error exit" >&2
+            exit 1
+          else
+            test "$?" -eq 2
+          fi
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: distributions
