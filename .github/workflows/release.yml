@@ -30,7 +30,7 @@ jobs:
           smoke/bin/python -m pip install --no-index --no-deps --find-links dist wheelwhy
           smoke/bin/wheelwhy doctor --json
           python dist/wheelwhy.pyz doctor --json
-          sha256sum --check dist/SHA256SUMS
+          (cd dist && sha256sum --check SHA256SUMS)
       - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
           subject-path: "dist/*"
