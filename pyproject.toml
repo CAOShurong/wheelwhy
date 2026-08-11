@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "wheelwhy"
-version = "0.1.0"
-description = "Explain exactly why a Python wheel is or is not compatible with a target interpreter."
+version = "0.2.0"
+description = "Explain wheel compatibility and verify archive metadata and RECORD integrity."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
@@ -26,7 +26,7 @@ classifiers = [
   "Topic :: Software Development :: Build Tools",
   "Topic :: Software Development :: Quality Assurance",
 ]
-dependencies = ["packaging>=24,<27"]
+dependencies = ["packaging>=26,<27"]
 
 [project.optional-dependencies]
 dev = [

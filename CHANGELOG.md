@@ -3,6 +3,25 @@
 All notable changes are documented here. The format is based on Keep a Changelog and releases use
 semantic versioning.
 
+## [0.2.0] - 2026-08-11
+
+### Added
+
+- `wheelwhy verify` for non-extracting wheel structure, Core Metadata, and `RECORD` validation.
+- Stable integrity issue codes with deterministic human and JSON output.
+- SHA-256-or-stronger hash, size, manifest coverage, duplicate, phantom, and unsafe-path checks.
+- Explicit member-count, uncompressed-size, metadata-size, and RECORD-size safety limits.
+- Automated license-content checks for both wheel and self-contained zipapp artifacts.
+- A tested `packaging>=26` lower bound for validating current Core Metadata 2.5 artifacts.
+
+### Changed
+
+- Unreadable or corrupt wheel archives now consistently return input-error exit code `2`.
+- Lightweight `explain` rejects missing tags, unsupported wheel-format majors, invalid
+  `Root-Is-Purelib`, and repeated singleton metadata headers.
+- Synthetic test wheels now contain real hashed `RECORD` rows.
+- Success output now counts only payload members whose RECORD hash and size were both verified.
+
 ## [0.1.0] - 2026-08-11
 
 ### Added

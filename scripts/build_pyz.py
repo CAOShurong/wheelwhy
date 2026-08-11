@@ -14,10 +14,16 @@ import packaging
 def build(output: Path) -> None:
     project = Path(__file__).resolve().parents[1]
     source = project / "src" / "wheelwhy"
+    ignore_generated = shutil.ignore_patterns("__pycache__", "*.pyc")
     with tempfile.TemporaryDirectory(prefix="wheelwhy-pyz-") as temporary:
         root = Path(temporary)
-        shutil.copytree(source, root / "wheelwhy")
-        shutil.copytree(Path(packaging.__file__).parent, root / "packaging")
+        shutil.copytree(source, root / "wheelwhy", ignore=ignore_generated)
+        shutil.copytree(
+            Path(packaging.__file__).parent, root / "packaging", ignore=ignore_generated
+        )
+        wheelwhy_license = root / "wheelwhy" / "_licenses" / "wheelwhy" / "LICENSE"
+        wheelwhy_license.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(project / "LICENSE", wheelwhy_license)
         output.parent.mkdir(parents=True, exist_ok=True)
         zipapp.create_archive(
             root,

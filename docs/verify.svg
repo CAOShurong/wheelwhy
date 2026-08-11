@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="552" viewBox="0 0 1200 552">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101726"/>
+      <stop offset="1" stop-color="#17243a"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-opacity="0.35"/></filter>
+  </defs>
+  <rect width="1200" height="552" fill="#edf2f8"/>
+  <rect x="20" y="20" width="1160" height="512" rx="15" fill="url(#bg)" filter="url(#shadow)"/>
+  <circle cx="50" cy="51" r="7" fill="#ff6b6b"/>
+  <circle cx="74" cy="51" r="7" fill="#ffd166"/>
+  <circle cx="98" cy="51" r="7" fill="#75e6a4"/>
+  <text x="600" y="57" text-anchor="middle" fill="#8fa6c7" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="18">WheelWhy - compatibility and integrity</text>
+  <text x="42" y="101" fill="#78c6ff" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="18">$ wheelwhy verify tensor_demo-1.0-cp312-cp312-win_amd64.whl --python 3.12 --platform win_amd64</text>
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="18">
+    <text x="42" y="142" fill="#75e6a4">WheelWhy  PASS</text><text x="42" y="172" fill="#b9c7df">tensor_demo-1.0-cp312-cp312-win_amd64.whl</text><text x="42" y="202" fill="#b9c7df">Declared tags/metadata: MATCH for CPython 3.12 on win_amd64</text><text x="42" y="232" fill="#b9c7df"></text><text x="42" y="262" fill="#75e6a4">  + Python   cp312</text><text x="42" y="292" fill="#75e6a4">  + ABI      cp312</text><text x="42" y="322" fill="#75e6a4">  + Platform win_amd64</text><text x="42" y="352" fill="#b9c7df"></text><text x="42" y="382" fill="#b9c7df">  Best tag  cp312-cp312-win_amd64 (supported rank #1)</text><text x="42" y="412" fill="#b9c7df">  Metadata  tensor-demo 1.0 | Requires-Python &gt;=3.9</text><text x="42" y="442" fill="#b9c7df"></text><text x="42" y="472" fill="#75e6a4">Integrity  PASS</text><text x="42" y="502" fill="#b9c7df">  3 payload members verified against RECORD hashes and sizes (187 bytes)</text>
+  </g>
+</svg>

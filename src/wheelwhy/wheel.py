@@ -58,13 +58,46 @@ def inspect_archive(
                     return WheelMetadata(
                         issues=(f"refusing metadata member larger than 1 MiB: {member}",)
                     )
-            wheel_message = Parser().parsestr(archive.read(wheel_files[0]).decode("utf-8"))
-            metadata_message = Parser().parsestr(archive.read(metadata_files[0]).decode("utf-8"))
-    except (BadZipFile, OSError, UnicodeDecodeError) as exc:
-        return WheelMetadata(issues=(f"cannot read wheel archive: {exc}",))
+            wheel_bytes = archive.read(wheel_files[0])
+            metadata_bytes = archive.read(metadata_files[0])
+    except (BadZipFile, OSError, RuntimeError, NotImplementedError) as exc:
+        raise WheelInputError(f"cannot read wheel archive: {exc}") from exc
+
+    try:
+        wheel_text = wheel_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        return WheelMetadata(issues=(f"WHEEL is not UTF-8: {exc}",))
+    try:
+        metadata_text = metadata_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        return WheelMetadata(issues=(f"METADATA is not UTF-8: {exc}",))
+    wheel_message = Parser().parsestr(wheel_text)
+    metadata_message = Parser().parsestr(metadata_text)
 
     issues = []
+    wheel_versions = tuple(wheel_message.get_all("Wheel-Version", []))
+    if not wheel_versions:
+        issues.append("WHEEL is missing Wheel-Version")
+    elif len(wheel_versions) > 1:
+        issues.append("WHEEL repeats Wheel-Version")
+    else:
+        parts = wheel_versions[0].strip().split(".")
+        if len(parts) != 2 or not all(part.isdigit() for part in parts):
+            issues.append(f"WHEEL has invalid Wheel-Version {wheel_versions[0]!r}")
+        elif int(parts[0]) > 1:
+            issues.append(f"WHEEL has unsupported Wheel-Version {wheel_versions[0]!r}")
+
+    purelib_values = tuple(wheel_message.get_all("Root-Is-Purelib", []))
+    if not purelib_values:
+        issues.append("WHEEL is missing Root-Is-Purelib")
+    elif len(purelib_values) > 1:
+        issues.append("WHEEL repeats Root-Is-Purelib")
+    elif purelib_values[0].strip().lower() not in {"true", "false"}:
+        issues.append(f"WHEEL has invalid Root-Is-Purelib {purelib_values[0]!r}")
+
     internal_tag_values = tuple(wheel_message.get_all("Tag", []))
+    if not internal_tag_values:
+        issues.append("WHEEL is missing Tag")
     internal_tags: set[Tag] = set()
     for value in internal_tag_values:
         try:
@@ -74,6 +107,10 @@ def inspect_archive(
 
     if internal_tags and internal_tags != set(filename_tags):
         issues.append("filename tags do not match Tag fields inside .dist-info/WHEEL")
+
+    for singleton in ("Metadata-Version", "Name", "Version", "Requires-Python"):
+        if len(metadata_message.get_all(singleton, [])) > 1:
+            issues.append(f"METADATA repeats singleton field {singleton}")
 
     name = metadata_message.get("Name")
     version = metadata_message.get("Version")

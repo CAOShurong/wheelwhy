@@ -80,6 +80,20 @@ def render_analysis(analysis: WheelAnalysis, color: bool) -> str:
     else:
         lines.append(f"  Metadata  {p.faint('not inspected (--filename mode)')}")
 
+    if analysis.integrity:
+        report = analysis.integrity
+        status = p.green("PASS") if report.valid else p.red("FAIL")
+        lines.extend(["", f"Integrity  {status}"])
+        if report.valid:
+            lines.append(
+                f"  {report.verified_members} payload members verified against RECORD hashes "
+                f"and sizes ({report.verified_bytes} bytes)"
+            )
+        else:
+            for finding in report.issues:
+                member = f" [{finding.member}]" if finding.member else ""
+                lines.append(f"  {p.red('x')} {finding.code}{member}: {finding.message}")
+
     if analysis.suggestions:
         lines.extend(["", p.yellow("Next")])
         lines.extend(
