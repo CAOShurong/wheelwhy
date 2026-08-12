@@ -41,7 +41,7 @@ def analyze_wheel(
         )
     )
     best_rank = target_ranks[compatible_tags[0]] if compatible_tags else None
-    axes = _axis_results(wheel_tags, target)
+    axes = _axis_results(wheel_tags, compatible_tags, target)
 
     metadata: WheelMetadata | None = None
     integrity = None
@@ -54,7 +54,7 @@ def analyze_wheel(
         requires_python_compatible = _requires_python_result(metadata, target)
 
     if not compatible_tags:
-        suggestions.extend(_compatibility_suggestions(axes, target))
+        suggestions.extend(_compatibility_suggestions(axes, wheel_tags, target))
     if requires_python_compatible is False and metadata and metadata.requires_python:
         suggestions.append(
             f"Use a Python version allowed by Requires-Python {metadata.requires_python}, "
@@ -84,41 +84,70 @@ def analyze_wheel(
     )
 
 
-def _axis_results(wheel_tags: tuple[Tag, ...], target: Target) -> tuple[AxisResult, ...]:
+def _axis_results(
+    wheel_tags: tuple[Tag, ...], compatible_tags: tuple[Tag, ...], target: Target
+) -> tuple[AxisResult, ...]:
     wheel_interpreters = tuple(sorted({tag.interpreter for tag in wheel_tags}))
     wheel_abis = tuple(sorted({tag.abi for tag in wheel_tags}))
     wheel_platforms = tuple(sorted({tag.platform for tag in wheel_tags}))
-    target_interpreters = set(target.interpreters)
-    target_abis = set(target.abis)
-    target_platforms = set(target.platforms)
-
-    interpreter_ok = bool(set(wheel_interpreters) & target_interpreters)
-    abi_ok = bool(set(wheel_abis) & target_abis)
-    platform_ok = bool(set(wheel_platforms) & target_platforms)
     return (
-        AxisResult(
-            name="Python",
-            compatible=interpreter_ok,
-            wheel_values=wheel_interpreters,
-            target_values=_compact_target_values(target.interpreters),
-            explanation=_axis_explanation(
-                "interpreter", wheel_interpreters, target, interpreter_ok
-            ),
+        _axis_result(
+            "Python",
+            "interpreter",
+            wheel_interpreters,
+            target.interpreters,
+            compatible_tags,
+            target,
         ),
-        AxisResult(
-            name="ABI",
-            compatible=abi_ok,
-            wheel_values=wheel_abis,
-            target_values=_compact_target_values(target.abis),
-            explanation=_axis_explanation("ABI", wheel_abis, target, abi_ok),
+        _axis_result(
+            "ABI", "abi", wheel_abis, target.abis, compatible_tags, target
         ),
-        AxisResult(
-            name="Platform",
-            compatible=platform_ok,
-            wheel_values=wheel_platforms,
-            target_values=_compact_target_values(target.platforms),
-            explanation=_axis_explanation("platform", wheel_platforms, target, platform_ok),
+        _axis_result(
+            "Platform",
+            "platform",
+            wheel_platforms,
+            target.platforms,
+            compatible_tags,
+            target,
         ),
+    )
+
+
+def _axis_result(
+    name: str,
+    attribute: str,
+    wheel_values: tuple[str, ...],
+    target_values: tuple[str, ...],
+    compatible_tags: tuple[Tag, ...],
+    target: Target,
+) -> AxisResult:
+    wheel_value_set = set(wheel_values)
+    matching_complete_tags = tuple(
+        str(tag) for tag in compatible_tags if getattr(tag, attribute) in wheel_value_set
+    )
+    related_target_tags = tuple(
+        str(tag) for tag in target.tags if getattr(tag, attribute) in wheel_value_set
+    )
+    if matching_complete_tags:
+        status = "match"
+        compatible = True
+        evidence = matching_complete_tags[:3]
+    elif related_target_tags:
+        status = "contextual"
+        compatible = False
+        evidence = related_target_tags[:3]
+    else:
+        status = "mismatch"
+        compatible = False
+        evidence = ()
+    return AxisResult(
+        name=name,
+        compatible=compatible,
+        status=status,
+        wheel_values=wheel_values,
+        target_values=_compact_target_values(target_values),
+        related_target_tags=evidence,
+        explanation=_axis_explanation(attribute, wheel_values, target, status, evidence),
     )
 
 
@@ -129,12 +158,25 @@ def _compact_target_values(values: tuple[str, ...], limit: int = 5) -> tuple[str
 
 
 def _axis_explanation(
-    axis: str, wheel_values: tuple[str, ...], target: Target, compatible: bool
+    axis: str,
+    wheel_values: tuple[str, ...],
+    target: Target,
+    status: str,
+    related_target_tags: tuple[str, ...],
 ) -> str:
     joined = ", ".join(wheel_values)
-    if compatible:
-        return f"wheel {axis} tag {joined} is supported by {target.label}"
-    return f"wheel {axis} tag {joined} is not among the tags supported by {target.label}"
+    if status == "match":
+        return (
+            f"wheel {axis} value {joined} participates in a supported complete tag: "
+            f"{', '.join(related_target_tags)}"
+        )
+    if status == "contextual":
+        return (
+            f"wheel {axis} value {joined} appears only in other supported complete tags for "
+            f"{target.label}, such as {', '.join(related_target_tags)}; component overlap does "
+            "not make this wheel's complete tag compatible"
+        )
+    return f"no supported complete tag for {target.label} uses wheel {axis} value {joined}"
 
 
 def _requires_python_result(metadata: WheelMetadata, target: Target) -> bool | None:
@@ -148,27 +190,73 @@ def _requires_python_result(metadata: WheelMetadata, target: Target) -> bool | N
     return specifier.contains(version, prereleases=True)
 
 
-def _compatibility_suggestions(axes: tuple[AxisResult, ...], target: Target) -> list[str]:
+def _compatibility_suggestions(
+    axes: tuple[AxisResult, ...], wheel_tags: tuple[Tag, ...], target: Target
+) -> list[str]:
     suggestions: list[str] = []
-    failed = {axis.name for axis in axes if not axis.compatible}
+    failed = {axis.name for axis in axes if axis.status == "mismatch"}
     interpreter = f"{target.implementation}{target.python_version[0]}{target.python_version[1]}"
     if "Python" in failed:
         suggestions.append(
-            "Use the Python family/version named by the wheel, or obtain a "
-            f"{interpreter} or py3 wheel."
+            "No supported complete target tag uses this Python component; obtain a wheel for "
+            f"{interpreter} or a truthful cross-version Python tag."
         )
     if "ABI" in failed:
         suggestions.append(
-            f"Obtain a wheel built for this interpreter ABI ({interpreter}), abi3, or none."
+            "No supported complete target tag uses this ABI component; rebuild for the target "
+            f"ABI ({interpreter}), a truthful stable ABI, or no ABI as part of a valid triple."
         )
     if "Platform" in failed:
         preferred = next((value for value in target.platforms if value != "any"), "any")
         suggestions.append(
-            f"Obtain a wheel tagged for {preferred}, or a platform-independent any wheel."
+            "No supported complete target tag uses this platform component; obtain a wheel "
+            f"truthfully tagged for {preferred}, or a platform-independent wheel."
         )
-    if not failed:
+    complete_tags = _complete_tag_suggestions(wheel_tags, target)
+    if complete_tags:
         suggestions.append(
-            "Each axis overlaps separately, but no complete tag triple matches; use one of "
-            "the target's supported tag triples."
+            "Obtain or build a wheel with a supported complete tag such as "
+            f"{_format_examples(complete_tags)}; use a tag only if it truthfully describes "
+            "the wheel."
         )
     return suggestions
+
+
+def _complete_tag_suggestions(
+    wheel_tags: tuple[Tag, ...], target: Target, limit: int = 3
+) -> tuple[str, ...]:
+    def overlap(candidate: Tag) -> int:
+        return max(
+            sum(
+                (
+                    candidate.interpreter == wheel_tag.interpreter,
+                    candidate.abi == wheel_tag.abi,
+                    candidate.platform == wheel_tag.platform,
+                )
+            )
+            for wheel_tag in wheel_tags
+        )
+
+    ranked = sorted(enumerate(target.tags), key=lambda item: (-overlap(item[1]), item[0]))
+    selected: list[Tag] = []
+    if ranked and overlap(ranked[0][1]) > 0:
+        selected.append(ranked[0][1])
+    if target.tags and target.tags[0] not in selected:
+        selected.append(target.tags[0])
+    pure = Tag(f"py{target.python_version[0]}", "none", "any")
+    if pure in target.tag_set and pure not in selected:
+        selected.append(pure)
+    for _, tag in ranked:
+        if len(selected) >= limit:
+            break
+        if tag not in selected:
+            selected.append(tag)
+    return tuple(str(tag) for tag in selected[:limit])
+
+
+def _format_examples(values: tuple[str, ...]) -> str:
+    if len(values) == 1:
+        return values[0]
+    if len(values) == 2:
+        return f"{values[0]} or {values[1]}"
+    return f"{', '.join(values[:-1])}, or {values[-1]}"

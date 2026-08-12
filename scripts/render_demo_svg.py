@@ -35,7 +35,9 @@ def line_color(line: str) -> str:
         return "#75e6a4"
     if "BLOCKED" in line or "NO WHEEL" in line or line.lstrip().startswith(("x", "NO MATCH")):
         return "#ff7b86"
-    if line.startswith(("Next", "Rejected", "Candidate evidence", "Alternative")):
+    if line.lstrip().startswith("~") or line.startswith(
+        ("Next", "Rejected", "Candidate evidence", "Alternative")
+    ):
         return "#ffd166"
     if line.startswith("WheelWhy") or line.startswith("Target:"):
         return "#d7e4ff"

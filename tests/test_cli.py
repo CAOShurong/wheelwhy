@@ -68,6 +68,37 @@ def test_explain_failure_exit_and_json(tmp_path: Path, capsys: object) -> None:
     assert payload["axes"][0]["name"] == "Python"
 
 
+def test_explain_correlated_tags_in_human_and_json_output(capsys: object) -> None:
+    target = ["--python", "3.14", "--platform", "win_amd64"]
+    rejected = "demo-1.0-cp38-cp38-win_amd64.whl"
+
+    assert (
+        main(["explain", rejected, "--filename", *target, "--no-color"])
+        == EXIT_INCOMPATIBLE
+    )
+    output = capsys.readouterr().out  # type: ignore[attr-defined]
+    assert "  ~ Python   cp38" in output
+    assert "  + Python   cp38" not in output
+    assert "only in other supported complete tags" in output
+    assert "cp38-abi3-win_amd64" in output
+    assert "cp314-cp314-win_amd64" in output
+    assert "py3-none-any" in output
+
+    assert main(["explain", rejected, "--filename", *target, "--json"]) == EXIT_INCOMPATIBLE
+    payload = json.loads(capsys.readouterr().out)  # type: ignore[attr-defined]
+    axes = {axis["name"]: axis for axis in payload["axes"]}
+    assert axes["Python"]["compatible"] is False
+    assert axes["Python"]["status"] == "contextual"
+    assert "cp38-abi3-win_amd64" in axes["Python"]["related_target_tags"]
+    assert axes["ABI"]["status"] == "mismatch"
+
+    accepted = "demo-1.0-cp38-abi3-win_amd64.whl"
+    assert main(["explain", accepted, "--filename", *target, "--json"]) == EXIT_OK
+    accepted_payload = json.loads(capsys.readouterr().out)  # type: ignore[attr-defined]
+    assert accepted_payload["compatible_tags"] == ["cp38-abi3-win_amd64"]
+    assert all(axis["status"] == "match" for axis in accepted_payload["axes"])
+
+
 def test_choose_selects_best_and_lists_rejection(tmp_path: Path, capsys: object) -> None:
     make_wheel(tmp_path, "demo-1.0-cp313-cp313-win_amd64.whl")
     make_wheel(tmp_path, "demo-1.0-cp312-cp312-win_amd64.whl")
@@ -92,7 +123,7 @@ def test_tags_json(tmp_path: Path, capsys: object) -> None:
 def test_doctor_json(capsys: object) -> None:
     assert main(["doctor", "--json"]) == EXIT_OK
     payload = json.loads(capsys.readouterr().out)  # type: ignore[attr-defined]
-    assert payload["wheelwhy"] == "0.3.0"
+    assert payload["wheelwhy"] == "0.3.1"
     assert payload["target"]["supported_tag_count"] > 0
 
 

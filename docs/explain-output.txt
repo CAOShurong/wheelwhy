@@ -3,14 +3,24 @@ tensor_demo-1.0-cp313-cp313-win_amd64.whl
 Declared tags/metadata: NO MATCH for CPython 3.12 on win_amd64
 
   x Python   cp313
-    wheel interpreter tag cp313 is not among the tags supported by CPython 3.12 on win_amd64
+    no supported complete tag for CPython 3.12 on win_amd64 uses wheel interpreter value
+    cp313
   x ABI      cp313
-    wheel ABI tag cp313 is not among the tags supported by CPython 3.12 on win_amd64
-  + Platform win_amd64
+    no supported complete tag for CPython 3.12 on win_amd64 uses wheel abi value cp313
+  ~ Platform win_amd64
+    wheel platform value win_amd64 appears only in other supported complete tags for
+    CPython 3.12 on win_amd64, such as cp312-cp312-win_amd64, cp312-abi3-win_amd64,
+    cp312-none-win_amd64; component overlap does not make this wheel's complete tag
+    compatible
 
   Evidence  1 wheel tag(s) vs 42 supported target tag(s); no complete match
   Metadata  tensor-demo 1.0 | Requires-Python >=3.9
 
 Next
-  1. Use the Python family/version named by the wheel, or obtain a cp312 or py3 wheel.
-  2. Obtain a wheel built for this interpreter ABI (cp312), abi3, or none.
+  1. No supported complete target tag uses this Python component; obtain a wheel for
+     cp312 or a truthful cross-version Python tag.
+  2. No supported complete target tag uses this ABI component; rebuild for the target
+     ABI (cp312), a truthful stable ABI, or no ABI as part of a valid triple.
+  3. Obtain or build a wheel with a supported complete tag such as
+     cp312-cp312-win_amd64, py3-none-any, or cp312-abi3-win_amd64; use a tag only if it
+     truthfully describes the wheel.

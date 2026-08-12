@@ -26,7 +26,7 @@ def test_python_and_abi_mismatch_are_explained(tmp_path: Path) -> None:
     path = make_wheel(tmp_path, "demo-1.0-cp313-cp313-win_amd64.whl")
     result = analyze_wheel(str(path), WINDOWS_312)
     assert result.compatible is False
-    failed = {axis.name for axis in result.axes if not axis.compatible}
+    failed = {axis.name for axis in result.axes if axis.status == "mismatch"}
     assert failed == {"Python", "ABI"}
     assert any("Python" in suggestion for suggestion in result.suggestions)
 
@@ -35,7 +35,7 @@ def test_platform_mismatch_is_explained(tmp_path: Path) -> None:
     path = make_wheel(tmp_path, "demo-1.0-cp312-cp312-manylinux_2_17_x86_64.whl")
     result = analyze_wheel(str(path), WINDOWS_312)
     assert result.compatible is False
-    assert [axis.name for axis in result.axes if not axis.compatible] == ["Platform"]
+    assert [axis.name for axis in result.axes if axis.status == "mismatch"] == ["Platform"]
     assert any("win_amd64" in suggestion for suggestion in result.suggestions)
 
 
@@ -44,6 +44,36 @@ def test_abi3_from_older_cpython_is_compatible(tmp_path: Path) -> None:
     path = make_wheel(tmp_path, "demo-1.0-cp312-abi3-win_amd64.whl")
     result = analyze_wheel(str(path), target)
     assert result.compatible is True
+
+
+def test_correlated_tags_distinguish_context_from_complete_compatibility() -> None:
+    target = custom_target("3.14", ["win_amd64"])
+
+    rejected = analyze_wheel(
+        "demo-1.0-cp38-cp38-win_amd64.whl", target, filename_only=True
+    )
+    assert rejected.compatible is False
+    rejected_axes = {axis.name: axis for axis in rejected.axes}
+    assert rejected_axes["Python"].compatible is False
+    assert rejected_axes["Python"].status == "contextual"
+    assert "cp38-abi3-win_amd64" in rejected_axes["Python"].related_target_tags
+    assert rejected_axes["ABI"].status == "mismatch"
+    assert rejected_axes["ABI"].related_target_tags == ()
+    assert rejected_axes["Platform"].status == "contextual"
+    assert any(
+        all(
+            tag in suggestion
+            for tag in ("cp38-abi3-win_amd64", "cp314-cp314-win_amd64", "py3-none-any")
+        )
+        for suggestion in rejected.suggestions
+    )
+
+    accepted = analyze_wheel(
+        "demo-1.0-cp38-abi3-win_amd64.whl", target, filename_only=True
+    )
+    assert accepted.compatible is True
+    assert str(accepted.compatible_tags[0]) == "cp38-abi3-win_amd64"
+    assert all(axis.compatible and axis.status == "match" for axis in accepted.axes)
 
 
 def test_requires_python_can_block_matching_tags(tmp_path: Path) -> None:

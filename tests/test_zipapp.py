@@ -23,7 +23,7 @@ def test_zipapp_propagates_cli_success_and_input_error_exit_codes(tmp_path: Path
 
     success = run_zipapp(path, "doctor", "--json")
     assert success.returncode == 0
-    assert json.loads(success.stdout)["wheelwhy"] == "0.3.0"
+    assert json.loads(success.stdout)["wheelwhy"] == "0.3.1"
 
     failure = run_zipapp(
         path,
