@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import textwrap
 from collections.abc import Sequence
 
 from packaging.tags import Tag
@@ -46,11 +47,16 @@ def render_analysis(analysis: WheelAnalysis, color: bool) -> str:
         "",
     ]
     for axis in analysis.axes:
-        icon = p.green("+") if axis.compatible else p.red("x")
+        if axis.status == "match":
+            icon = p.green("+")
+        elif axis.status == "contextual":
+            icon = p.yellow("~")
+        else:
+            icon = p.red("x")
         values = ", ".join(axis.wheel_values)
         lines.append(f"  {icon} {axis.name:<8} {values}")
-        if not axis.compatible:
-            lines.append(f"    {p.faint(axis.explanation)}")
+        if axis.status != "match":
+            lines.extend(p.faint(line) for line in _wrap_line(axis.explanation, "    ", "    "))
 
     if analysis.compatible_tags:
         tag = str(analysis.compatible_tags[0])
@@ -96,10 +102,21 @@ def render_analysis(analysis: WheelAnalysis, color: bool) -> str:
 
     if analysis.suggestions:
         lines.extend(["", p.yellow("Next")])
-        lines.extend(
-            f"  {index}. {suggestion}" for index, suggestion in enumerate(analysis.suggestions, 1)
-        )
+        for index, suggestion in enumerate(analysis.suggestions, 1):
+            prefix = f"  {index}. "
+            lines.extend(_wrap_line(suggestion, prefix, " " * len(prefix)))
     return "\n".join(lines)
+
+
+def _wrap_line(text: str, first_prefix: str, following_prefix: str) -> list[str]:
+    return textwrap.wrap(
+        text,
+        width=88,
+        initial_indent=first_prefix,
+        subsequent_indent=following_prefix,
+        break_long_words=False,
+        break_on_hyphens=False,
+    )
 
 
 def render_choice(analyses: Sequence[WheelAnalysis], target: Target, color: bool) -> str:
@@ -122,7 +139,7 @@ def render_choice(analyses: Sequence[WheelAnalysis], target: Target, color: bool
     if rejected:
         lines.extend(["", p.faint("Rejected")])
         for item in rejected:
-            failed = ", ".join(axis.name for axis in item.axes if not axis.compatible)
+            failed = ", ".join(axis.name for axis in item.axes if axis.status == "mismatch")
             if item.metadata and item.metadata.issues:
                 failed = ", ".join(filter(None, [failed, "metadata integrity"]))
             if item.requires_python_compatible is False:

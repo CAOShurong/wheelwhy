@@ -48,12 +48,14 @@ class Target:
 
 @dataclass(frozen=True)
 class AxisResult:
-    """Compatibility result for one dimension of a wheel tag."""
+    """Correlated evidence for one component of a complete wheel tag."""
 
     name: str
     compatible: bool
+    status: str
     wheel_values: tuple[str, ...]
     target_values: tuple[str, ...]
+    related_target_tags: tuple[str, ...]
     explanation: str
 
     def to_dict(self) -> dict[str, Any]:

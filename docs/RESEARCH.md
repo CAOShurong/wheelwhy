@@ -154,6 +154,32 @@ tag implementation. Operating cost is one project metadata response; migration c
 subcommand. The explicit stop boundary is authenticated indexes, multiple-index precedence,
 dependencies, extras, markers, direct URLs, artifact downloads, metadata sidecars, and source builds.
 
+## Post-0.3.0 correlated-tag correction
+
+A [pip maintainer review](https://github.com/pypa/pip/issues/10793#issuecomment-5257779219)
+identified a real ambiguity in WheelWhy 0.3.0: a rejected `cp38-cp38-win_amd64` wheel on CPython
+3.14 displayed `cp38` as a supported Python component because that value occurs in a different
+supported triple, `cp38-abi3-win_amd64`. The reviewer explicitly did not claim to have run or
+adopted WheelWhy; this correction treats the comment as technical feedback only.
+
+The official sources support the narrower interpretation:
+
+- The [PyPA compatibility-tag specification](https://packaging.python.org/en/latest/specifications/platform-compatibility-tags/#use)
+  says installers maintain an ordered list of Python/ABI/platform tuples and install a wheel only
+  when one expanded complete tag is in that list.
+- The [`packaging.tags.cpython_tags` contract](https://packaging.pypa.io/en/latest/tags.html#packaging.tags.cpython_tags)
+  generates older CPython interpreter values only with the stable ABI. For a CPython 3.14 Windows
+  target this includes `cp38-abi3-win_amd64`, not `cp38-cp38-win_amd64`.
+- pip's [`Wheel.supported`](https://github.com/pypa/pip/blob/main/src/pip/_internal/models/wheel.py)
+  checks whether the set of complete wheel tags intersects the target tag set; its preference
+  method ranks those same complete tags.
+
+The resulting contract keeps the complete-tag verdict and preference rank authoritative. A `+`
+axis now means that the value participates in an actual matching complete tag; `~` means it appears
+only in other supported complete tags, which are shown as bounded evidence; `x` means no supported
+complete tag uses it. Suggestions name complete valid triples and warn against relabeling a wheel
+unless the resulting tag truthfully describes its contents.
+
 ### Reproducible index experiments
 
 Against live PyPI on 2026-08-11:

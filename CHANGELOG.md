@@ -3,6 +3,19 @@
 All notable changes are documented here. The format is based on Keep a Changelog and releases use
 semantic versioning.
 
+## [0.3.1] - 2026-08-12
+
+### Fixed
+
+- Blocked explanations no longer present Python, ABI, or platform component overlap as an
+  independently compatible axis. Context-only overlap is marked `~` and names supported complete
+  tag triples where that component actually occurs.
+- JSON axis results now add `status` (`match`, `contextual`, or `mismatch`) and bounded
+  `related_target_tags` evidence. The existing `compatible` field is now `true` only when the
+  component participates in a complete matching wheel tag.
+- Incompatible wheels now receive concrete, preference-ordered complete-tag examples with an
+  explicit warning that a tag must truthfully describe the wheel.
+
 ## [0.3.0] - 2026-08-11
 
 ### Added

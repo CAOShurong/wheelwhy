@@ -5,10 +5,11 @@
 [![Python 3.9–3.14](https://img.shields.io/badge/python-3.9%E2%80%933.14-3776AB.svg)](pyproject.toml)
 
 **Stop guessing why a wheel is absent, whether it matches, or whether its archive is consistent.**
-WheelWhy explains index candidates and local wheel Python, ABI, and platform compatibility as
-separate evidence. It also validates internal metadata and can stream-verify every `RECORD` hash
-and size without extracting, importing, or installing package code. Local-artifact commands make
-no network requests; the explicit `availability` command makes one bounded metadata request.
+WheelWhy explains index candidates and local wheel Python, ABI, and platform components as
+correlated evidence around the authoritative complete tag. It also validates internal metadata and
+can stream-verify every `RECORD` hash and size without extracting, importing, or installing package
+code. Local-artifact commands make no network requests; the explicit `availability` command makes
+one bounded metadata request.
 
 ![WheelWhy terminal demonstration](docs/explain.png)
 
@@ -25,8 +26,11 @@ ERROR: ... is not a supported wheel on this platform.
 That sentence hides distinct fixes: use the right Python, download the right CPU build, choose a
 compatible operating-system wheel, avoid a debug ABI, or repair contradictory wheel metadata.
 [pip issue #10793](https://github.com/pypa/pip/issues/10793) has requested cause-specific errors
-since January 2022 and remains open. The issue documents five independent causes; the same failure
-continues to recur in [recent user reports](https://www.reddit.com/r/ROCm/comments/1qoqw8a/error_message_unsupported_wheel_when_downloading/).
+since January 2022 and remains open. Its examples distinguish several causes, while a
+[pip maintainer clarification](https://github.com/pypa/pip/issues/10793#issuecomment-5257779219)
+correctly notes that the three tag components interact and cannot be treated as independent
+compatibility verdicts. The same generic failure continues to recur in
+[recent user reports](https://www.reddit.com/r/ROCm/comments/1qoqw8a/error_message_unsupported_wheel_when_downloading/).
 
 WheelWhy turns the declared tag/metadata decision into inspectable evidence and adds a separate,
 installer-independent archive integrity result:
@@ -39,12 +43,17 @@ tensor_demo-1.0-cp313-cp313-win_amd64.whl
 Declared tags/metadata: NO MATCH for CPython 3.12 on win_amd64
 
   x Python   cp313
+    no supported complete tag for CPython 3.12 on win_amd64 uses wheel interpreter value cp313
   x ABI      cp313
-  + Platform win_amd64
+    no supported complete tag for CPython 3.12 on win_amd64 uses wheel abi value cp313
+  ~ Platform win_amd64
+    wheel platform value win_amd64 appears only in other supported complete tags
 
 Next
-  1. Use the Python family/version named by the wheel, or obtain a cp312 or py3 wheel.
-  2. Obtain a wheel built for this interpreter ABI (cp312), abi3, or none.
+  1. No supported complete target tag uses this Python component; obtain a wheel for cp312.
+  2. No supported complete target tag uses this ABI component; rebuild for a valid target ABI.
+  3. Obtain or build a wheel with a supported complete tag such as
+     cp312-cp312-win_amd64, py3-none-any, or cp312-abi3-win_amd64.
 ```
 
 ## Install
@@ -55,7 +64,7 @@ same maintained tag implementation used throughout Python packaging.
 Install the verified wheel from the latest GitHub release:
 
 ```powershell
-python -m pip install https://github.com/CAOShurong/wheelwhy/releases/download/v0.3.0/wheelwhy-0.3.0-py3-none-any.whl
+python -m pip install https://github.com/CAOShurong/wheelwhy/releases/download/v0.3.1/wheelwhy-0.3.1-py3-none-any.whl
 ```
 
 Or download the self-contained zipapp and run it without installing:
@@ -166,14 +175,20 @@ wheelwhy doctor --json
 `--json` emits `schema_version: 1` and sends expected incompatibility results to stdout. Human input
 errors go to stderr; JSON input errors remain JSON on stdout for reliable automation.
 
+Each JSON axis has a `status`: `match` means the component participates in a complete matching
+wheel tag, `contextual` means it occurs only in other supported complete tags named in
+`related_target_tags`, and `mismatch` means no supported complete tag uses that component. The
+existing axis `compatible` boolean is `true` only for `match`, so component membership is never
+presented as unconditional compatibility.
+
 Integrity findings contain stable `code`, `kind`, `severity`, `member`, and `message` fields.
 Adding a new issue code is additive; scripts should use `integrity.valid` or the process exit before
 depending on individual codes.
 
 ## What is checked
 
-- The complete wheel tag triple, in installer preference order.
-- The Python/interpreter, ABI, and platform axes as separate evidence.
+- The complete wheel tag triple, in installer preference order, as the authoritative verdict.
+- Python/interpreter, ABI, and platform component evidence correlated back to complete target tags.
 - `Requires-Python` against the selected target.
 - Filename project/version against `.dist-info/METADATA`.
 - Filename tags against `.dist-info/WHEEL` `Tag` fields.
